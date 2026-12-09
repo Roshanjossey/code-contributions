@@ -4,4 +4,4 @@
 
 نفترض أنك قد أكملت بالفعل البرنامج التعليمي في [المساهمات الأولى](https://github.com/firstcontributions/first-contributions).  
 
-للبدء، يمكنك الرجوع إلى [دليل المساهمة](https://github.com/Roshanjossey/code-contributions/blob/main/docs/CONTRIBUTING.md).  
+للبدء، يمكنك الرجوع إلى [دليل المساهمة](CONTRIBUTING.ar.md).  
