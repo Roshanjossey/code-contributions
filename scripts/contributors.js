@@ -1,5 +1,5 @@
 const contributorFiles = [
-  "ananyaf07-bit.html",
+  "ananyaf07.html",
   "roshanjossey.html",
   "gokultp.html",
 ];
