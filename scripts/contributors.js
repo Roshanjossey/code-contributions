@@ -1,4 +1,1 @@
-const contributorFiles = [
-  "roshanjossey.html",
-  "gokultp.html",
-];
+const contributorFiles = ["Candice.html", "roshanjossey.html", "gokultp.html"];
