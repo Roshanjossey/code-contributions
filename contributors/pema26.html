@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pema Tsering · Pocket Linux</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      --sky: #432459;
+      --horizon: #ff9972;
+      --sun: #ffdb91;
+      --ridge: #803f71;
+      --foothills: #482858;
+      --forest: #261a39;
+      margin: 0;
+      color: #faf6ff;
+      font: 14px/1.45 system-ui, sans-serif;
+      background: linear-gradient(var(--sky) 10%, #b76791 38%, var(--horizon) 64%);
+    }
+    body[data-wallpaper="night"] {
+      --sky: #101c3d;
+      --horizon: #71b8cd;
+      --sun: #ecfbff;
+      --ridge: #385d89;
+      --foothills: #223d69;
+      --forest: #142441;
+      background: linear-gradient(var(--sky), #37488a 42%, var(--horizon) 72%);
+    }
+    body[data-wallpaper="dawn"] {
+      --sky: #1b5362;
+      --horizon: #ffe1a5;
+      --sun: #fff6cc;
+      --ridge: #548e83;
+      --foothills: #286467;
+      --forest: #123e47;
+      background: linear-gradient(var(--sky), #70bcae 38%, var(--horizon) 68%);
+    }
+    button, input { font: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: 0;
+      background: transparent;
+      padding: 0;
+    }
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid #ffdc89;
+      outline-offset: 2px;
+    }
+    header, .titlebar, .controls, form, .commands {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      height: 38px;
+      padding: 0 12px;
+      justify-content: space-between;
+      background: #191621;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    header a { color: inherit; text-decoration: none; }
+    header a::before {
+      content: "";
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-right: 7px;
+      border-radius: 50%;
+      background: #76edb6;
+    }
+    time { font-variant-numeric: tabular-nums; }
+    #wallpaper { width: 32px; height: 32px; font-size: 20px; color: var(--sun); }
+    main {
+      position: relative;
+      height: calc(100dvh - 38px);
+      isolation: isolate;
+      overflow: hidden;
+      padding: 0 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .landscape, .landscape div {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .landscape { z-index: -1; }
+    .landscape::before {
+      content: "";
+      position: absolute;
+      right: 5%;
+      top: 9%;
+      width: clamp(48px, 18vw, 88px);
+      aspect-ratio: 1;
+      background: var(--sun);
+      border-radius: 50%;
+      box-shadow: 0 0 35px #ffdd9955;
+    }
+    .ridge {
+      background: var(--ridge);
+      clip-path: polygon(0 30%, 13% 22%, 24% 28%, 42% 14%, 53% 24%, 65% 19%, 81% 31%, 100% 18%, 100% 100%, 0 100%);
+    }
+    .foothills {
+      background: var(--foothills);
+      clip-path: polygon(0 23%, 18% 34%, 34% 25%, 45% 32%, 58% 27%, 72% 35%, 100% 23%, 100% 100%, 0 100%);
+    }
+    .forest {
+      background: var(--forest);
+      clip-path: polygon(0 30%, 26% 42%, 53% 35%, 78% 41%, 100% 32%, 100% 100%, 0 100%);
+    }
+    nav {
+      display: flex;
+      gap: clamp(0px, 2vw, 12px);
+      height: 110px;
+      flex: none;
+      align-items: center;
+    }
+    nav button {
+      display: grid;
+      place-items: center;
+      gap: 7px;
+      width: 76px;
+      padding: 9px 0;
+      font-size: 12px;
+      font-weight: 600;
+      text-shadow: 0 1px 3px #210e34, 0 1px 5px #210e34;
+      border-radius: 8px;
+    }
+    nav button:hover, nav button[aria-pressed="true"] { background: #ffffff20; }
+    .icon {
+      width: 40px;
+      height: 32px;
+      border-radius: 5px;
+      box-shadow: 0 3px 6px #21133155;
+    }
+    .terminal {
+      background: #1c1927;
+      border: 2px solid #ded9eb;
+      color: #84efbd;
+      font: bold 17px/27px monospace;
+      text-shadow: none;
+    }
+    .folder {
+      position: relative;
+      margin-top: 5px;
+      height: 27px;
+      background: linear-gradient(#ffd575, #f7a951);
+      box-shadow: inset 0 2px #ffedaf, 0 3px 6px #21133155;
+    }
+    .folder::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      left: 0;
+      width: 18px;
+      height: 6px;
+      background: #f7a951;
+      border-radius: 4px 4px 0 0;
+    }
+    .blue { background: linear-gradient(#99deff, #539ae8); box-shadow: inset 0 2px #d4f5ff; }
+    .blue::before { background: #539ae8; }
+    article {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: #191722;
+      border: 1px solid #ffffff40;
+      border-radius: 12px;
+      box-shadow: 0 10px 28px #10081d66;
+      overflow: hidden;
+    }
+    article[hidden], section[hidden], form[hidden] { display: none; }
+    article.maximized { position: absolute; inset: 0; border-radius: 0; }
+    .titlebar {
+      padding: 0 8px;
+      height: 36px;
+      flex: none;
+      background: #302b3e;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .controls button { width: 24px; height: 32px; }
+    .controls span {
+      display: block;
+      width: 12px;
+      height: 12px;
+      margin: auto;
+      border-radius: 50%;
+      background: #ff797e;
+    }
+    .controls button:nth-child(2) span { background: #ffcf63; }
+    .controls button:nth-child(3) span { background: #65dc9d; }
+    .controls button:hover span { outline: 2px solid #ffffff80; }
+    #title { flex: 1; text-align: center; margin-right: 72px; }
+    .content {
+      padding: 16px;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      scrollbar-width: thin;
+      scrollbar-color: #827895 transparent;
+    }
+    .prompt, form, .commands { font: 13px/1.4 Consolas, monospace; }
+    .prompt, form label { color: #83ecb5; }
+    .prompt span { color: #b7a9ff; }
+    .prompt strong { color: #fff; font-weight: normal; }
+    h1 { font-size: clamp(21px, 7vw, 28px); letter-spacing: -.04em; margin: 12px 0 4px; }
+    p { color: #d6d2e2; margin: 0 0 12px; }
+    a { color: #96d9ff; text-underline-offset: 3px; }
+    .commands { gap: 6px; flex-wrap: wrap; padding: 0 14px 12px; }
+    .commands button {
+      padding: 5px 9px;
+      background: #322e43;
+      border-radius: 5px;
+      color: #e4dbff;
+    }
+    .commands button:hover, .commands button[aria-pressed="true"] {
+      color: #191722;
+      background: #83ecb5;
+    }
+    form { padding: 6px 16px; border-top: 1px solid #393447; gap: 10px; }
+    input { min-width: 0; flex: 1; border: 0; background: none; padding: 6px 0; }
+    input::placeholder { color: #ada7bf; }
+    dl { margin: 0; }
+    dt { font-weight: 600; color: #ffd38a; }
+    dd { margin: 2px 0 14px; color: #e2dfec; }
+    .project { padding: 14px; background: #272335; border-radius: 8px; margin-bottom: 16px; }
+    .project h2 { font-size: 16px; margin: 0 0 6px; }
+    .project p { margin: 0; }
+    @media (max-width: 350px) {
+      .commands { padding-inline: 10px; gap: 4px; }
+      .commands button { padding-inline: 5px; }
+      .content { padding: 12px; }
+      .landscape::before { right: 2%; }
+    }
+    @media (max-width: 290px) {
+      main { padding-inline: 8px; }
+      nav { justify-content: center; }
+      .landscape::before { top: 18%; right: 5%; opacity: .45; }
+      .commands { font-size: 12px; }
+      .commands button { padding-inline: 4px; }
+      #title { margin-right: 0; }
+    }
+    @media (max-width: 245px) {
+      nav { height: 90px; }
+      .commands { display: grid; grid-template-columns: repeat(2, 1fr); }
+      h1 { margin-top: 6px; }
+      p { margin-bottom: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="https://github.com/pema26" target="_blank" rel="noopener noreferrer">pema26</a>
+    <time id="clock"></time>
+    <button id="wallpaper" title="Change wallpaper" aria-label="Change wallpaper">☼</button>
+  </header>
+  <main>
+    <div class="landscape" aria-hidden="true">
+      <div class="ridge"></div>
+      <div class="foothills"></div>
+      <div class="forest"></div>
+    </div>
+    <nav aria-label="Desktop">
+      <button data-app="terminal" aria-pressed="true">
+        <span class="icon terminal" aria-hidden="true">&gt;_</span>Terminal
+      </button>
+      <button data-app="skills" aria-pressed="false">
+        <span class="icon folder blue" aria-hidden="true"></span>Tech Stack
+      </button>
+      <button data-app="projects" aria-pressed="false">
+        <span class="icon folder" aria-hidden="true"></span>Projects
+      </button>
+    </nav>
+    <article aria-labelledby="title">
+      <div class="titlebar">
+        <div class="controls">
+          <button id="close" title="Close" aria-label="Close window"><span></span></button>
+          <button id="minimize" title="Minimize" aria-label="Minimize window"><span></span></button>
+          <button id="maximize" title="Maximize" aria-label="Maximize window" aria-pressed="false"><span></span></button>
+        </div>
+        <span id="title">Terminal</span>
+      </div>
+      <div class="content" aria-live="polite">
+        <div class="prompt">pema26<span>@linux:~</span>$ <strong id="command">about</strong></div>
+        <section id="about">
+          <h1>Pema Tsering</h1>
+          <p>I work with Python, R and SQL to explore data. I also build web apps with React and Flask.</p>
+          <a href="https://github.com/pema26" target="_blank" rel="noopener noreferrer">View GitHub profile ↗</a>
+        </section>
+        <section id="skills" hidden>
+          <h1>Tech Stack</h1>
+          <dl>
+            <dt>Programming</dt><dd>Python, R, JavaScript</dd>
+            <dt>Web</dt><dd>HTML, CSS, React, Flask</dd>
+            <dt>Data</dt><dd>SQL, PostgreSQL</dd>
+            <dt>Developer tools</dt><dd>Bash, Git, GitHub, GitHub Actions</dd>
+          </dl>
+        </section>
+        <section id="projects" hidden>
+          <h1>Projects</h1>
+          <div class="project">
+            <h2>Pocket Linux desktop</h2>
+            <p>This interactive contributor card runs in a single HTML file. CSS draws the mountain landscape and JavaScript handles the terminal commands.</p>
+          </div>
+          <a href="https://github.com/pema26?tab=repositories" target="_blank" rel="noopener noreferrer">Browse my repositories ↗</a>
+        </section>
+        <section id="help" hidden>
+          <h1>Commands</h1>
+          <dl>
+            <dt>about</dt><dd>Meet Pema</dd>
+            <dt>skills</dt><dd>View my tech stack</dd>
+            <dt>projects</dt><dd>Explore my work</dd>
+            <dt>wallpaper</dt><dd>Change the desktop scenery</dd>
+            <dt>clear</dt><dd>Clear the terminal</dd>
+          </dl>
+        </section>
+        <p id="message" role="status"></p>
+      </div>
+      <div class="commands" aria-label="Terminal shortcuts">
+        <button aria-pressed="true">about</button>
+        <button aria-pressed="false">skills</button>
+        <button aria-pressed="false">projects</button>
+        <button aria-pressed="false">help</button>
+      </div>
+      <form>
+        <label for="input">$</label>
+        <input id="input" aria-label="Terminal command" placeholder="Type a command" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </form>
+    </article>
+  </main>
+  <script>
+    const clock = document.querySelector("#clock");
+    const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+    function updateClock() {
+      clock.textContent = timeFormat.format(new Date());
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    const wallpapers = ["sunset", "night", "dawn"];
+    function changeWallpaper() {
+      const current = wallpapers.indexOf(document.body.dataset.wallpaper || "sunset");
+      document.body.dataset.wallpaper = wallpapers[(current + 1) % wallpapers.length];
+    }
+    document.querySelector("#wallpaper").addEventListener("click", changeWallpaper);
+
+    const panel = document.querySelector("article");
+    const title = document.querySelector("#title");
+    const content = document.querySelector(".content");
+    const prompt = document.querySelector(".prompt");
+    const command = document.querySelector("#command");
+    const message = document.querySelector("#message");
+    const input = document.querySelector("#input");
+    const shortcuts = document.querySelectorAll(".commands button");
+    const apps = document.querySelectorAll("nav button");
+    const sections = document.querySelectorAll("section");
+    const maximize = document.querySelector("#maximize");
+    let terminalView = "about";
+
+    function showView(view) {
+      prompt.hidden = view === "clear";
+      command.textContent = view;
+      message.textContent = "";
+      sections.forEach(section => section.hidden = section.id !== view);
+      shortcuts.forEach(button => button.setAttribute("aria-pressed", button.textContent === view));
+      content.scrollTop = 0;
+    }
+
+    function openApp(app) {
+      panel.hidden = false;
+      apps.forEach(button => button.setAttribute("aria-pressed", button.dataset.app === app));
+      const terminal = app === "terminal";
+      title.textContent = terminal ? "Terminal" : document.getElementById(app).querySelector("h1").textContent;
+      document.querySelector("form").hidden = !terminal;
+      document.querySelector(".commands").hidden = !terminal;
+      prompt.style.display = terminal ? "" : "none";
+      showView(terminal ? terminalView : app);
+    }
+
+    function runCommand(view) {
+      if (view === "wallpaper") {
+        changeWallpaper();
+        return;
+      }
+      if (view === "clear" || Array.from(sections).some(section => section.id === view)) {
+        terminalView = view;
+        showView(view);
+        return;
+      }
+      message.textContent = "Unknown command. Try lowercase help.";
+      content.scrollTop = content.scrollHeight;
+    }
+
+    apps.forEach(button => button.addEventListener("click", () => openApp(button.dataset.app)));
+    shortcuts.forEach(button => button.addEventListener("click", () => runCommand(button.textContent)));
+    document.querySelector("form").addEventListener("submit", event => {
+      event.preventDefault();
+      const view = input.value.trim();
+      input.value = "";
+      if (view) runCommand(view);
+    });
+
+    function setMaximized(expanded) {
+      panel.classList.toggle("maximized", expanded);
+      maximize.setAttribute("aria-pressed", expanded);
+      maximize.title = expanded ? "Restore window" : "Maximize window";
+      maximize.setAttribute("aria-label", maximize.title);
+      document.querySelector("nav").inert = expanded;
+    }
+    maximize.addEventListener("click", () => setMaximized(!panel.classList.contains("maximized")));
+
+    function hideWindow() {
+      setMaximized(false);
+      panel.hidden = true;
+      const active = document.querySelector('nav [aria-pressed="true"]');
+      active.setAttribute("aria-pressed", false);
+      active.focus();
+    }
+    document.querySelector("#minimize").addEventListener("click", hideWindow);
+    document.querySelector("#close").addEventListener("click", () => {
+      terminalView = "about";
+      input.value = "";
+      hideWindow();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !panel.hidden) hideWindow();
+    });
+  </script>
+</body>
+</html>
